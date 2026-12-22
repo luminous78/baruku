@@ -1,0 +1,131 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>BARUKU</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{--bg:#fff;--ink:#17130f;--soft:#f3efe8;--line:#d9d2c6;--red:#d8321f;--keep:#0b7a45;--gold:#f6b81a}
+*{box-sizing:border-box;min-width:0}html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:17px/1.4 ui-rounded,"SF Pro Rounded",system-ui,sans-serif;padding-bottom:110px;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:var(--soft);border-radius:14px;min-height:48px;padding:8px 16px;font-weight:700}
+:focus-visible{outline:4px solid #2a6fdb;outline-offset:2px}
+header{background:var(--red);color:#fff;display:flex;align-items:center;gap:12px;padding:10px 18px;position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:26px;letter-spacing:.02em;flex:1}header button{background:#fff;color:var(--ink)}
+main{max-width:1200px;margin:auto;padding:18px}h2{font-size:28px;line-height:1.1;margin:10px 0 14px}h3{margin:26px 0 10px;font-size:20px}
+.langs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
+.langs button{font-size:18px;padding:18px}.langs b{display:block;font-size:52px;line-height:1.25}
+.shiny{display:flex;flex-wrap:wrap;gap:16px;align-items:center;background:linear-gradient(100deg,#ffd9ec,#fff3b8,#c9f5e4,#cfe3ff);border-radius:18px;padding:16px 20px;margin-bottom:18px}
+.shiny strong{font-size:21px}.shiny span{flex:1 1 260px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}input{min-height:48px;border:2px solid var(--line);border-radius:14px;padding:8px 14px;background:#fff;width:230px;font-size:17px}
+.syms{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.syms button{padding:12px 6px 8px;font-size:13px;line-height:1.15;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:8px}
+.syms img{height:46px;width:70px;object-fit:contain}.syms i{height:46px;font-style:normal;font-size:30px;line-height:46px}
+.on{background:var(--ink)!important;color:#fff!important}
+.cols button{display:flex;align-items:center;gap:8px;padding:6px 14px}.cols img{width:32px;height:32px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.cards button{padding:0;background:none;position:relative;border-radius:10px;text-align:center}
+.cards img,.big img{width:100%;aspect-ratio:488/680;border-radius:4.5%;display:block;background:var(--soft)}
+.tag{position:absolute;left:50%;transform:translateX(-50%);bottom:8px;background:var(--keep);color:#fff;border-radius:99px;padding:3px 14px;font-weight:800;white-space:nowrap;border:3px solid #fff}
+.tag.t2{background:var(--gold);color:#17130f}.tag.t0{background:#fff;color:var(--ink);border-color:var(--ink)}
+footer{position:fixed;inset:auto 0 0;background:#fff;border-top:2px solid var(--line);padding:12px 18px calc(12px + env(safe-area-inset-bottom));z-index:4}
+footer button{display:block;margin:auto;width:min(620px,100%);min-height:64px;font-size:22px;background:var(--ink);color:#fff}
+.over{position:fixed;inset:0;z-index:9;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:18px;text-align:center}
+.over .big{width:min(330px,70vw,42vh)}.over button{min-height:68px;font-size:22px;padding:8px 28px}.yes{background:var(--keep);color:#fff}
+.flash{color:#fff;font-size:clamp(60px,17vw,150px);font-weight:900;line-height:1}.flash small{display:block;font-size:26px;margin-top:14px}
+.empty{background:var(--soft);border-radius:18px;padding:34px;text-align:center;font-size:24px;font-weight:800}
+.note{color:#5d554a;font-size:15px;max-width:70ch}
+.edge{position:relative}.edge::after{content:"";position:absolute;inset:0;border:clamp(9px,1.4vw,15px) solid #111;border-radius:10px;pointer-events:none}.tag{z-index:1}
+@media(max-width:480px){header{padding:8px 12px;gap:8px}header h1{font-size:20px}header button{padding:6px 10px;font-size:14px;min-height:44px}}
+.pick{display:flex;align-items:center;gap:14px;width:100%;text-align:left;font-size:22px;border:3px solid var(--ink);background:#fff;padding:10px 16px}.pick img{height:46px;max-width:80px;object-fit:contain}.pick span{flex:1}.pick b{font-size:30px;line-height:1}
+.item{display:flex;gap:14px;border-bottom:1px solid var(--line);padding:14px 8px}.item.todo{background:#fff6d8}.item>img{width:74px;height:103px;border-radius:5px;flex:none}.info{flex:1}.info small{display:block;color:#5d554a;margin-bottom:8px;font-size:14px}
+.over .item button,.item select{min-height:44px;font-size:16px;padding:4px 12px}select{font:inherit;color:inherit;background:#fff;border:2px solid var(--line);border-radius:14px;max-width:100%}.qty{display:flex;align-items:center}.qty output{min-width:38px;text-align:center;font-weight:800}.fixed{font-weight:700}
+.sh header{background:#7a2c8f}.shiny button{background:#fff}
+</style></head><body>
+<header><h1>BARUKU</h1><button id="pile"></button><button id="home">Start over</button></header>
+<main id="app"></main><footer id="foot" hidden><button id="bulk">My card is not here: BULK</button></footer><div id="over"></div>
+<script>document.write('<script src="cards.js?'+encodeURIComponent(new Date().toDateString())+'"><\/script>')</script><script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const load=(k,d)=>{try{return JSON.parse(localStorage['baruku.'+k])??d}catch{return d}},save=(k,v)=>{try{localStorage['baruku.'+k]=JSON.stringify(v)}catch{}};
+const L={en:['The','English'],ja:['あア','Japanese'],ko:['한글','Korean'],ru:['ЖЯ','Russian'],eu:['ñ é ü','Other ABC letters']},EU=['de','fr','it','es','pt'];
+const ERAS=[['Old cards',null,'2003-07-01'],['Middle cards','2003-07-01','2014-07-01'],['Newer cards (shiny oval at the bottom of rares)','2014-07-01',null]];
+const G=[['W','White'],['U','Blue'],['B','Black'],['R','Red'],['G','Green'],['M','Gold'],['C','Gray or brown'],['L','Land']];
+let shiny=false,lang=load('lang',null),tile=null,col='',find='',kept=load('kept',[]),recent=load('recent',[]);
+// One row = one card + language + condition. Older saved piles had one row per copy, so fold those together.
+const LANGS={en:'English',ja:'Japanese',ko:'Korean',ru:'Russian',de:'German',fr:'French',it:'Italian',es:'Spanish',pt:'Portuguese'};
+const COND=['Near Mint','Lightly Played','Moderately Played','Heavily Played','Damaged'];
+const addTo=(list,k)=>{const r=list.find(x=>x.id===k.id&&x.l===k.l&&!x.f===!k.f&&!x.c&&!k.c);if(r)r.q+=k.q;else list.push(k);return list};
+kept=kept.reduce((a,k)=>addTo(a,{...k,q:k.q||1,c:k.c||''}),[]);
+const copies=()=>kept.reduce((n,k)=>n+k.q,0),todo=k=>!k.c||k.l==='eu';
+const bySet={};DATA.cards.forEach(c=>(bySet[c.s]??=[]).push(c));
+const codes=()=>lang==='eu'?EU:[lang];
+const has=(c,l)=>c.x?!!c.o[l]:DATA.langs[c.id.split('/')[0]].includes(l);
+const rate=(c,l)=>{if(!has(c,l))return;const p=(c.o?.[l]||[])[+shiny]??(shiny?c.f:c.p);if(!p)return;
+ return p>=10?[2,p]:p>=2?[1,p]:p>=1&&['ja','ko','ru'].includes(l)?[0,p]:undefined};
+const best=c=>codes().map(l=>rate(c,l)).filter(Boolean).sort((a,b)=>b[1]-a[1])[0];
+const wanted=t=>t.sets.flatMap(s=>bySet[s]||[]).filter(best).sort((a,b)=>best(b)[1]-best(a)[1]);
+const money=p=>'$'+(p<10?p.toFixed(2):Math.round(p));
+const word=k=>['MAYBE','KEEP','★ KEEP'][k];
+const pile=()=>$('pile').textContent=`Keep pile: ${copies()}`;
+function symBtn(t){return `<button data-tile="${esc(t.k)}">${t.icon?`<img loading="lazy" alt="" src="${esc(t.icon)}">`:'<i>none</i>'}${esc(t.name)}</button>`}
+const shinyBar=()=>`<div class="shiny"><span>${shiny?'<strong>Looking up SHINY cards</strong><br>Only use this for the shiny pile.':'<strong>Is the card shiny like a rainbow?</strong><br>Tilt it in the light. Shiny cards go in their own SHINY pile for a grown-up.'}</span><button data-shiny>${shiny?'Back to normal cards':'Look up shiny cards'}</button></div>`;
+function draw(){
+ pile();document.body.classList.toggle('sh',shiny);$('foot').hidden=!tile;const a=$('app');
+ if(!lang){a.innerHTML=`<h2>What do the words on the card look like?</h2><div class="langs">${Object.entries(L).map(([k,v])=>`<button data-lang="${k}"><b>${v[0]}</b>${v[1]}</button>`).join('')}</div>
+ <h3>For grown-ups</h3><p class="note">Prices are estimates from ${esc(DATA.made)}. Foreign cards mostly use the English price, because almost none have a published price of their own, so look up sold listings before you sell. MAYBE means the English card is $1 to $2 and Japanese, Korean or Russian may push it over $2. On old cards with no symbol, several printings look alike, so a grown-up should check which one it is. Card data and pictures come from Scryfall. BARUKU is an unofficial fan tool, not made or endorsed by Wizards of the Coast.</p>`;return}
+ if(!tile){
+  const ts=DATA.tiles.filter(t=>t.langs.some(l=>codes().includes(l))),f=find.trim().toLowerCase();
+  const hit=ts.filter(t=>!f||t.sets.some(s=>s.startsWith(f))||t.name.toLowerCase().includes(f));
+  const rec=recent.map(k=>ts.find(t=>t.k===k)).filter(Boolean),none=ts.find(t=>t.k==='none');
+  a.innerHTML=`${shinyBar()}
+  <h2>Find the little symbol</h2><div class="row"><span>It is on the right side, under the picture. Newer cards also have 3 letters in the bottom left corner.</span><input id="find" placeholder="3 letters, bottom left" autocapitalize="off" autocorrect="off" value="${esc(find)}"></div>
+  ${f?`<h3>Matches</h3><div class="syms">${hit.map(symBtn).join('')||'No match'}</div>`:
+  `${rec.length?`<h3>Just used</h3><div class="syms">${rec.map(symBtn).join('')}</div>`:''}${none?`<h3>No symbol on the card?</h3><div class="syms">${symBtn(none)}</div>`:''}
+  ${ERAS.map(([n,x,y])=>`<h3>${n}</h3><div class="syms">${ts.filter(t=>t!==none&&(!x||t.date>=x)&&(!y||t.date<y)).map(symBtn).join('')}</div>`).join('')}`}`;return}
+ const all=wanted(tile),cols=G.filter(g=>all.some(c=>c.g===g[0])),show=all.filter(c=>!col||c.g===col);
+ const grid=cs=>`<div class="cards">${cs.map(c=>{const b=best(c);return `<button class="${c.e?'edge':''}" data-card="${esc(c.id)}" aria-label="${esc(c.n)}"><img loading="lazy" alt="" src="${esc(c.i)}"><span class="tag t${b[0]}">${word(b[0])}</span></button>`}).join('')}</div>`;
+ const old=tile.date<'1996',secs=old&&show.some(c=>c.b==='w')&&show.some(c=>c.b==='b')?[['Black edge',show.filter(c=>c.b==='b')],['White edge',show.filter(c=>c.b!=='b')]]:[['',show]];
+ const wait=all.length>400&&!col;$('foot').hidden=wait;
+ a.innerHTML=`${shiny?shinyBar():''}<button class="pick" data-back aria-label="Change symbol, now ${esc(tile.name)}">${tile.icon?`<img alt="" src="${esc(tile.icon)}">`:''}<span>${esc(tile.name)}</span><b>▾</b></button>
+ ${all.length?`<h3>What color is your card?</h3><div class="row cols"><button data-col="" class="${col?'':'on'}">All</button>${cols.map(([g,n])=>`<button data-col="${g}" class="${col===g?'on':''}">${'WUBRGC'.includes(g)?`<img alt="" src="https://svgs.scryfall.io/card-symbols/${g}.svg">`:''}${n}</button>`).join('')}</div>
+ <h3>See the same picture? Tap it.</h3>${wait?'<div class="empty">Lots of cards here! Pick a color first.</div>':secs.filter(s=>s[1].length).map(([n,cs])=>(n?`<h3>${n}</h3>`:'')+grid(cs)).join('')}`:`<div class="empty">Every ${shiny?'shiny ':''}card with this symbol is BULK.${shiny?'':'<br>Shiny ones still go in the SHINY pile.'}</div>`}`;
+}
+function flash(t,s,bg){$('over').innerHTML=`<div class="over" style="background:${bg}"><div class="flash" role="status">${t}<small>${s}</small></div></div>`;setTimeout(()=>$('over').innerHTML='',850)}
+function go(t){tile=t;col='';find='';if(t){recent=[t.k,...recent.filter(k=>k!==t.k)].slice(0,6);save('recent',recent)}draw();scrollTo(0,0)}
+const setName=k=>`${DATA.names[k.id.split('/')[0]]||''} #${k.id.split('/')[1]}`;
+function showPile(){const sum=kept.reduce((n,k)=>n+k.p*k.q,0),left=kept.filter(todo).length,top=$('over').firstElementChild?.scrollTop||0;
+ const opts=(o,v)=>o.map(([a,b])=>`<option value="${a}"${a===v?' selected':''}>${b}</option>`).join('');
+ const row=(k,i)=>{const c=DATA.cards.find(x=>x.id===k.id),ls=EU.filter(l=>!c||has(c,l));
+  return `<div class="item${todo(k)?' todo':''}">${c?`<img loading="lazy" alt="" src="${esc(c.i)}">`:''}<div class="info"><b>${esc(k.n)}</b><small>${esc(setName(k))} · ${k.f?'Shiny · ':''}about ${money(k.p)} each</small>
+  <div class="row"><span class="qty"><button data-less="${i}" aria-label="One fewer">−</button><output>${k.q}</output><button data-more="${i}" aria-label="One more">+</button></span>
+  ${L[k.l]&&k.l!=='eu'?`<span class="fixed">${LANGS[k.l]}</span>`:`<select data-f="l" data-i="${i}" aria-label="Language">${opts([['eu','Language?'],...ls.map(l=>[l,LANGS[l]])],k.l)}</select>`}
+  <select data-f="c" data-i="${i}" aria-label="Condition">${opts([['','Condition?'],...COND.map(x=>[x,x])],k.c)}</select>
+  ${k.q>1?`<button data-split="${i}">Split one off</button>`:''}<button data-undo="${i}">Remove</button></div></div></div>`};
+ $('over').innerHTML=`<div class="over" style="justify-content:flex-start;overflow:auto;text-align:left"><div style="width:min(860px,100%)"><div class="row"><h2 style="flex:1 1 220px">Keep pile: ${copies()} card${copies()===1?'':'s'}</h2>${kept.length?'<button data-csv>Save my list</button>':''}<button data-close>Close</button></div><p class="note">About ${money(sum)} at English prices. ${kept.length?left?`${left} still need${left===1?'s':''} a condition or language.`:'Every card is graded.':''} This list lives on this device only.</p>${kept.map(row).reverse().join('')||'Nothing yet.'}</div></div>`;
+ $('over').firstElementChild.scrollTop=top}
+function saveList(){const q=v=>`"${String(v).replace(/"/g,'""')}"`;
+ const rows=[['Quantity','Name','Set code','Set name','Number','Language','Condition','Printing','Estimated price each'],...kept.map(k=>[k.q,k.n,k.id.split('/')[0].toUpperCase(),DATA.names[k.id.split('/')[0]]||'',k.id.split('/')[1],LANGS[k.l]||'Not set',k.c||'Not graded',k.f?'Foil':'Normal',k.p.toFixed(2)])];
+ const d=new Date(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'}));
+ a.download=`baruku-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.csv`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+const keepSave=()=>{save('kept',kept);pile();showPile()};
+let cur=null;
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(b.id==='home'){lang=null;shiny=false;save('lang',null);go(null)}
+ else if(b.id==='pile')showPile();
+ else if(b.id==='bulk'){flash('BULK','Next card!','#17130f');col='';draw();scrollTo(0,0)}
+ else if(d.lang){lang=d.lang;save('lang',lang);go(null)}
+ else if(d.tile)go(DATA.tiles.find(t=>t.k===d.tile));
+ else if('back'in d)go(null);
+ else if('shiny'in d){shiny=!shiny;col='';draw();scrollTo(0,0)}
+ else if('csv'in d)saveList();
+ else if('col'in d){col=d.col;draw()}
+ else if(d.card){cur=DATA.cards.find(c=>c.id===d.card);const p=best(cur);$('over').innerHTML=`<div class="over"><h2 style="margin:0">Is it the same picture?</h2><div>The words will be different. That is OK.</div><div class="big ${cur.e?'edge':''}"><img alt="${esc(cur.n)}" src="${esc(cur.i)}"></div><div>${esc(cur.n)}, ${esc(setName(cur))} · about ${money(p[1])}</div><div class="row" style="justify-content:center"><button data-close>No</button><button class="yes" data-yes>Yes, same picture</button></div></div>`}
+ else if('yes'in d){const p=best(cur);addTo(kept,{id:cur.id,n:cur.n,l:lang,p:p[1],k:p[0],f:shiny?1:0,q:1,c:'',at:Date.now()});save('kept',kept);flash(p[0]?'KEEP':'MAYBE',p[0]===2?'Wow! Put it somewhere safe.':p[0]?'Put it in the KEEP pile.':'Put it in the MAYBE pile.',p[0]?'#0b7a45':'#2a4fa8');col='';draw();scrollTo(0,0)}
+ else if(d.undo){kept.splice(+d.undo,1);keepSave()}
+ else if(d.more){kept[d.more].q++;keepSave()}
+ else if(d.less){if(kept[d.less].q>1){kept[d.less].q--;keepSave()}}
+ else if(d.split){const k=kept[d.split];k.q--;kept.splice(+d.split+1,0,{...k,q:1,c:''});keepSave()}
+ else if('close'in d)$('over').innerHTML='';
+});
+document.addEventListener('change',e=>{const d=e.target.dataset;if(d.f){kept[d.i][d.f]=e.target.value;keepSave()}});
+document.addEventListener('input',e=>{if(e.target.id==='find'){find=e.target.value;const p=e.target.selectionStart;draw();$('find').focus();$('find').setSelectionRange(p,p)}});
+draw();
+}
+</script></body></html>
