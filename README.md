@@ -1,6 +1,6 @@
 # BARUKU
 
-A picture sorter for trading cards: Magic, Pokémon, Yu-Gi-Oh!, One Piece and Lorcana. Pick your game and language, find the set or type the card number, and look for pictures that match your cards. It shows you which ones may be worth more than $2.
+A picture sorter for trading cards: Magic, Pokémon, Yu-Gi-Oh!, One Piece, Lorcana, Gundam and Cyberpunk. Pick your game and language, find the set or type the card number, and look for pictures that match your cards. It shows you which ones may be worth more than $2.
 
 Use it here: https://luminous78.github.io/baruku/
 

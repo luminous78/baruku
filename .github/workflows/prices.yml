@@ -34,7 +34,7 @@ jobs:
       - run: mkdir -p data web && cp index.html web/
       - name: Magic
         run: python tools/fetch_prices.py && python tools/build.py && python tools/check.py
-      - name: Pokemon, Yu-Gi-Oh, One Piece, Lorcana
+      - name: Every other game
         run: python tools/fetch_games.py && python tools/build_games.py && python tools/check_games.py
       - uses: actions/upload-pages-artifact@v5
         with:

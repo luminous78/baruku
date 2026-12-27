@@ -1,8 +1,8 @@
-"""Sanity checks on the four other games. Run after build_games.py."""
+"""Sanity checks on every game except Magic. Run after build_games.py."""
 import json, os, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); total = 0
-LEAST = {"pokemon": 25000, "yugioh": 12000, "onepiece": 3800, "lorcana": 750}  # fewer means a download probably went wrong
-for name, srcs in {"pokemon": ["pokemon", "pokemonjp"], "yugioh": ["yugioh"], "onepiece": ["onepiece"], "lorcana": ["lorcana"]}.items():
+LEAST = {"pokemon": 25000, "yugioh": 12000, "onepiece": 3800, "lorcana": 750, "gundam": 900, "cyberpunk": 120}  # fewer means a download probably went wrong
+for name, srcs in {"pokemon": ["pokemon", "pokemonjp"], "yugioh": ["yugioh"], "onepiece": ["onepiece"], "lorcana": ["lorcana"], "gundam": ["gundam"], "cyberpunk": ["cyberpunk"]}.items():
     D = json.loads(open(f"{ROOT}/web/{name}.js").read().split("=", 2)[2].rstrip(";\n")); by = {c["id"]: c for c in D["cards"]}; bad = []; rich = 0
     if len(by) < LEAST[name]: bad.append("too few cards")
     if len(by) != len(D["cards"]): bad.append("duplicate ids")

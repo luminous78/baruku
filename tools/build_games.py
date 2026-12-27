@@ -1,4 +1,4 @@
-"""Turn data/games/*.json into web/pokemon.js, yugioh.js, onepiece.js and lorcana.js. Run after fetch_games.py."""
+"""Turn data/games/*.json into web/<game>.js for every game except Magic. Run after fetch_games.py."""
 import collections, json, os, re, time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WANT = 1.0                      # below this, no language counts it as even a MAYBE
@@ -11,12 +11,13 @@ def variants(c):
     out = [[s, m if m else low, 0 if m else 1] for s, m, low in c["v"] if m or low]
     return sorted(([a, b, x] if x else [a, b] for a, b, x in out), key=lambda v: -v[1])
 
-def rows(sets):
-    """(set, card, number, priced printings) for every real single card."""
+def rows(sets, unpriced=False):
+    """(set, card, number, priced printings) for every real single card.
+    unpriced: keep cards nobody has priced (often rare prizes) as price 0, mark 2, so the app does not call them bulk."""
     for s in sets:
         if s["name"] == "Jumbo Cards": continue
         for c in s["cards"]:
-            v = variants(c)
+            v = variants(c) or ([[c["v"][0][0] if c["v"] else "", 0, 2]] if unpriced else [])
             if not v or c["x"].get("Rarity") in ("Code Card", "Token") or re.search(r"\bcode card\b", c["n"], re.I): continue
             yield s, c, c["x"].get("Number", "").strip(), v
 
@@ -33,14 +34,15 @@ def write(name, tiles, cards, groups, names, src):
     open(p, "w").write(f"(window.BARUKU??={{}}).{name}=" + json.dumps(d, ensure_ascii=False, separators=(",", ":")) + ";\n")
     print(f"{name}: {len(tiles)} sets, {len(cards)} cards, {os.path.getsize(p)//1024} KB")
 
-def pack(found):
-    """Keep every card worth WANT or more, plus its cheap look-alikes with the same number, so nobody mixes them up."""
+def pack(found, key=lambda f: (f["s"], f["u"])):
+    """Keep every card worth WANT or more, plus its cheap look-alikes (same key: set and number), so nobody mixes them up."""
     best = collections.defaultdict(float)
-    for f in found: best[(f["s"], f["u"]) if f["u"] else f["id"]] = max(best[(f["s"], f["u"]) if f["u"] else f["id"]], f["v"][0][1])
+    k = lambda f: key(f) if f["u"] else f["id"]
+    for f in found: best[k(f)] = max(best[k(f)], WANT if f["v"][0][2:] == [2] else f["v"][0][1])
     shown = {(f["s"], f["u"]): f["id"] for f in found if f["u"] and not f["z"]}
     for f in found:                              # no picture: show the same card's other version
         if f["z"] and f["u"] and (f["s"], f["u"]) in shown: f["w"], f["z"] = shown[(f["s"], f["u"])], 0
-    return [{k: v for k, v in f.items() if v not in ("", None, 0)} for f in found if best[(f["s"], f["u"]) if f["u"] else f["id"]] >= WANT]
+    return [{a: b for a, b in f.items() if b not in ("", None, 0)} for f in found if best[k(f)] >= WANT]
 
 def card(c, tile, num, v, g, rarity, **more):
     return {"id": c["id"], "s": tile, "n": c["n"], "g": g, "u": num, "r": rarity if rarity not in ("None", "Unconfirmed") else "", "v": v, "z": 0 if c["pics"] else 1, **more}
@@ -70,20 +72,24 @@ def pokemon():
     print("no symbol picture, shown as letters:", lost)
     write("pokemon", tiles, pack(found), PK, names, "pokemon")
 
-def by_prefix(src, name, prefix, grouping, groups, extra=lambda c: {}):
-    """Tiles follow the letters printed on the card, not TCGplayer's product list."""
-    sets = load(src); when = dates(sets); found, seen = [], collections.defaultdict(collections.Counter)
+def by_prefix(src, name, prefix, grouping, groups, extra=lambda c: {}, tell=False):
+    """Tiles follow the letters printed on the card, not TCGplayer's product list.
+    tell: also name the product a card came from when it is not the set's own (reprints share a number)."""
+    sets = load(src); when = {s["id"]: s["date"] for s in sets} if tell else dates(sets); found, seen = [], collections.defaultdict(collections.Counter)
     byid = {s["id"]: s for s in sets}
-    for s, c, num, v in rows(sets):
+    for s, c, num, v in rows(sets, tell):
         p = prefix(num)
         if p is None: p = "?" + str(s["id"])
         seen[p][s["id"]] += 1
-        found.append(card(c, p, num, v, grouping(c["x"]), c["x"].get("Rarity", ""), **extra(c)))
+        found.append(card(c, p, num, v, grouping(c["x"]), c["x"].get("Rarity", ""), **extra(c), **({"m": s["name"]} if tell else {})))
     tiles, names = [], {}
     for p, n in seen.items():
         own = [i for i in n if norm(byid[i]["code"]) == norm(p)] or [n.most_common(1)[0][0]]
         i = max(own, key=lambda i: n[i]); title = re.sub(r"^[A-Z0-9-]{2,8}: ", "", byid[i]["name"])
+        if tell: title = {"R": "Resource cards", "EXR": "EX Resource cards", "EXB": "EX Base cards", "T": "Token cards"}.get(p, title)
         tiles.append({"k": p, "name": title, "date": when[i], "code": "" if p[0] == "?" else p}); names[p] = title
+        for f in found:
+            if f["s"] == p and f.get("m") == byid[i]["name"]: f["m"] = ""
     write(name, tiles, pack(found), groups, names, src)
 
 YG = [["n","Yellow"],["e","Orange"],["r","Blue monster (Ritual)"],["f","Purple (Fusion)"],["s","White (Synchro)"],["x","Black (Xyz)"],["l","Dark blue (Link)"],["p","Half green (Pendulum)"],["m","Green (Spell)"],["t","Pink (Trap)"],["o","Other"]]
@@ -113,5 +119,21 @@ def main():
     for s in lor:
         if s["id"] in live: tiles.append({"k": str(s["id"]), "name": s["name"], "date": when[s["id"]], "code": s["code"]}); names[str(s["id"])] = s["name"]
     write("lorcana", tiles, pack(found), [["Amber","Amber (yellow)"],["Amethyst","Amethyst (purple)"],["Emerald","Emerald (green)"],["Ruby","Ruby (red)"],["Sapphire","Sapphire (blue)"],["Steel","Steel (gray)"],["Multi","Two colors"],["Other","Other"]], names, "lorcana")
+    gd = ["Blue","Green","Red","White","Purple"]
+    by_prefix("gundam", "gundam", lambda n: (m := re.match(r"^([A-Z]+\d*)-", n.upper())) and m[1], multi("Color", gd), [[c, c] for c in gd] + [["Multi","Two colors"],["Other","No color (Resource, EX, tokens)"]], tell=True)
+    cyberpunk()
+
+# The letters printed beside the yellow number tag, where TCGplayer has none or uses others.
+CY = {"Welcome to Night City": "WNC", "Box Toppers": "WNC", "Embracing Power": "EBP", "The Heist": "HEI", "Edgerunners: Burn Bright": "BUR", "Set 1 Promos": "PRM01", "Pre-Release Beta": "PR01", "Pre-Release Retail": "PR02"}
+def cyberpunk():
+    sets = load("cyberpunk"); col = ["Red","Blue","Green","Yellow"]
+    found = [card(c, str(s["id"]), num, v, multi("Color", col)(c["x"]), c["x"].get("Rarity", "")) for s, c, num, v in rows(sets, True)]
+    live = {f["s"] for f in found}; tiles, names = [], {}
+    for s in sets:
+        k = str(s["id"])
+        if k not in live: continue
+        tiles.append({"k": k, "name": s["name"], "date": s["date"], "code": next((v for a, v in CY.items() if s["name"].startswith(a)), s["code"])}); names[k] = s["name"]
+    # Numbers restart in every set, so the same card can carry the same number in two of them.
+    write("cyberpunk", tiles, pack(found, lambda f: (f["u"], re.sub(r"( \([^()]*\))+$", "", f["n"]))), [[c, c] for c in col] + [["Multi","Two colors"],["Other","Other"]], names, "cyberpunk")
 
 if __name__ == "__main__": main()

@@ -1,10 +1,10 @@
-"""Refresh Pokemon, Yu-Gi-Oh, One Piece and Lorcana. Run: python3 tools/fetch_games.py
+"""Refresh every game except Magic. Run: python3 tools/fetch_games.py
 TCGplayer catalog and market prices come from tcgcsv.com (rebuilt once a day). Writes data/games/*.json."""
 import json, os, sys, time, threading, urllib.error, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = f"{ROOT}/data/games"
-CATS = {"pokemon": 3, "pokemonjp": 85, "yugioh": 2, "onepiece": 68, "lorcana": 71}
+CATS = {"pokemon": 3, "pokemonjp": 85, "yugioh": 2, "onepiece": 68, "lorcana": 71, "gundam": 86, "cyberpunk": 92}
 KEEP = {"Number", "Rarity", "Card Type", "CardType", "Color", "InkType", "MonsterType"}
 gate, last = threading.Lock(), [0.0]
 

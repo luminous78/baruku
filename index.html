@@ -65,7 +65,11 @@ const GAMES={
  onepiece:{n:'One Piece',c:'#b3261e',langs:{en:['en'],ja:['ja'],ko:['ko'],zh:ZH,th:['th'],eu:['fr']},ask:'What color is your card?',
   where:'Type the code from the bottom right corner, like OP01-001.',hint:'like OP01-001',v:{'Normal':'Not shiny','Foil':'Shiny'}},
  lorcana:{n:'Lorcana',c:'#5a2d82',langs:{en:['en'],ja:['ja'],zh:ZH,eu:['de','fr','it']},ask:'What ink color is your card?',
-  where:'Look in the bottom left corner, like 63/204 • EN • 7. The last number is the set. Type the first part, or tap the set.',hint:'like 63/204',v:{'Normal':'Not shiny','Cold Foil':'Shiny','Holofoil':'Shiny'}}};
+  where:'Look in the bottom left corner, like 63/204 • EN • 7. The last number is the set. Type the first part, or tap the set.',hint:'like 63/204',v:{'Normal':'Not shiny','Cold Foil':'Shiny','Holofoil':'Shiny'}},
+ gundam:{n:'Gundam',c:'#0f5c6e',langs:{en:['en'],ja:['ja'],zh:['zhs']},ask:'What color is your card?',
+  where:'Type the code from the top right corner, like GD01-001.',hint:'like GD01-001',v:{'Normal':'Not shiny','Holofoil':'Shiny'}},
+ cyberpunk:{n:'Cyberpunk',c:'#1d1d1d',langs:{en:['en'],eu:['fr']},ask:'What color is your card?',
+  where:'Type the number from the yellow tag in the bottom left corner, like 017 or B017. Or tap the set below. Its letters are printed sideways next to the tag.',hint:'like 017 or B017',v:{'Normal':'Not shiny','Foil':'Shiny'}}};
 const ERAS=[['Old cards',null,'2003-07-01'],['Middle cards','2003-07-01','2014-07-01'],['Newer cards (shiny oval at the bottom of rares)','2014-07-01',null]];
 const MG=[['W','White'],['U','Blue'],['B','Black'],['R','Red'],['G','Green'],['M','Gold'],['C','Gray or brown'],['L','Land']];
 const COND=['Near Mint','Lightly Played','Moderately Played','Heavily Played','Damaged'];
@@ -92,14 +96,17 @@ async function use(g){D=null;draw();let d;try{d=await fetchGame(g)}catch{if(game
 const has=(c,l)=>magic()?(c.x?!!c.o[l]:D.langs[c.id.split('/')[0]].includes(l)):game!=='pokemon'||!!c.o===CJK.includes(l);
 const level=(p,l)=>p>=10?2:p>=2?1:p>=1&&(CJK.includes(l)||l==='ru')?0:undefined;
 // An asking price with no sales behind it never earns a star, and under $10 it is only a MAYBE.
-const grade=(v,l)=>v[2]?(v[1]>=10?1:v[1]>=2?0:undefined):level(v[1],l),top=(a,b)=>b[0]-a[0]||b[1]-a[1];
+// Mark 2 means nobody has priced it. Those are often rare prizes, so never call them bulk.
+const grade=(v,l)=>v[2]===2?0:v[2]?(v[1]>=10?1:v[1]>=2?0:undefined):level(v[1],l),top=(a,b)=>b[0]-a[0]||b[1]-a[1];
 const rate=(c,l)=>{if(!has(c,l))return;if(!magic())return c.v.map(v=>[grade(v,l),v[1]]).filter(x=>x[0]!==undefined).sort(top)[0];
  const p=(c.o?.[l]||[])[+shiny]??(shiny?c.f:c.p),k=p?level(p,l):undefined;return k===undefined?undefined:[k,p]};
 const best=c=>codes().map(l=>rate(c,l)).filter(Boolean).sort(top)[0];
 const byBest=cs=>cs.filter(best).sort((a,b)=>top(best(a),best(b)));
 const wanted=t=>byBest(t.sets?t.sets.flatMap(s=>bySet[s]||[]):bySet[t.k]||[]);
 // Every version that shares a number: same card, different shine, stamp or rarity.
-const family=c=>magic()||!c.u?[c]:(bySet[c.s]||[]).filter(x=>x.u===c.u&&has(x,codes()[0]));
+// Cyberpunk numbers restart in every set, so there the same name and number in another set counts too.
+const title=c=>c.n.replace(/( \([^()]*\))+$/,'');
+const family=c=>magic()||!c.u?[c]:game==='cyberpunk'?byNum[num(c.u)].filter(x=>title(x)===title(c)):(bySet[c.s]||[]).filter(x=>x.u===c.u&&has(x,codes()[0]));
 const versions=c=>family(c).flatMap(x=>x.v.map(v=>({c:x,v,k:grade(v,codes()[0])}))).sort((a,b)=>b.v[1]-a.v[1]);
 const same=(a,b)=>game==='yugioh'&&a.u&&a.u===b.u&&a.s===b.s; // Yu-Gi-Oh reuses one picture for every rarity, so show it once.
 const money=p=>'$'+(p<10?p.toFixed(2):Math.round(p).toLocaleString('en-US'));
@@ -112,7 +119,7 @@ const shinyBar=()=>`<div class="shiny"><span>${shiny?'<strong>Looking up SHINY c
 const grid=cs=>`<div class="cards">${cs.map(c=>{const b=best(c),mixed=!magic()&&versions(c).some(o=>o.k===undefined);
  return `<button class="${c.e?'edge':''}" data-card="${esc(c.id)}" aria-label="${esc(c.n)}">${img(c)}<span class="tag t${b[0]}">${word(b[0])}${mixed?'?':''}</span></button>`}).join('')}</div>`;
 const once=cs=>cs.filter((c,i)=>!cs.slice(0,i).some(x=>same(x,c)));
-const note=()=>`<h3>For grown-ups</h3><p class="note">Prices are estimates${D?` from ${esc(D.made)}`:''}. Foreign cards mostly use the English price, because almost none have a published price of their own. Japanese Pokémon cards have real Japanese prices; Korean, Chinese, Thai and Indonesian ones borrow those and are often worth less. Look up sold listings before you sell. MAYBE means the guide price is $1 to $2 and the card's language may push it over $2. A price marked “asking” is only the lowest listing, with no recent sales behind it, so treat it as a rough guess. Magic data and pictures come from Scryfall. The other games use TCGplayer prices and pictures through TCGCSV, with Pokémon set symbols from the Pokémon TCG API and Yu-Gi-Oh! card numbers from YGOPRODeck. BARUKU is an unofficial fan tool, not made or endorsed by any of these games' publishers.</p>`;
+const note=()=>`<h3>For grown-ups</h3><p class="note">Prices are estimates${D?` from ${esc(D.made)}`:''}. Foreign cards mostly use the English price, because almost none have a published price of their own. Japanese Pokémon cards have real Japanese prices; Korean, Chinese, Thai and Indonesian ones borrow those and are often worth less. Look up sold listings before you sell. MAYBE means the guide price is $1 to $2 and the card's language may push it over $2. A price marked “asking” is only the lowest listing, with no recent sales behind it, so treat it as a rough guess. Some Gundam and Cyberpunk cards say “no price yet”: nobody has listed one, and they can be rare prizes, so look those up. Magic data and pictures come from Scryfall. The other games use TCGplayer prices and pictures through TCGCSV, with Pokémon set symbols from the Pokémon TCG API and Yu-Gi-Oh! card numbers from YGOPRODeck. BARUKU is an unofficial fan tool, not made or endorsed by any of these games' publishers.</p>`;
 
 function draw(){
  pile();document.body.classList.toggle('sh',shiny);$('foot').hidden=!tile;const a=$('app');$('name').textContent=game?GAMES[game].n:'BARUKU';
@@ -142,7 +149,7 @@ function otherSets(a){
  let out;
  if(f){
   // A whole card number has a slash, a dash with digits after it, or is Yu-Gi-Oh's 8-digit number.
-  const n=num(f),whole=/^\S+\/\S+$/.test(f)||/-([A-Z]{0,2}\d{3}|[A-Z]{3}\d{2}|[A-Z]{4}\d)$/i.test(f)||game==='yugioh'&&/^\d{7,8}$/.test(f);
+  const n=num(f),whole=/^\S+\/\S+$/.test(f)||/-([A-Z]{0,2}\d{3}|[A-Z]{3}\d{2}|[A-Z]{4}\d)$/i.test(f)||game==='yugioh'&&/^\d{7,8}$/.test(f)||game==='cyberpunk'&&/^B?\d{3}[AB]?$/i.test(f);
   const cs=once(byBest(game==='yugioh'&&/^\d{7,8}$/.test(f)?D.cards.filter(c=>c.pc===+f):byNum[n]||[]));
   const sets=ts.filter(t=>(t.code||'').toLowerCase().startsWith(fl.split('-')[0])&&!whole||t.name.toLowerCase().includes(fl));
   out=cs.length?`<h3>See the same picture? Tap it.</h3>${grid(cs)}${bulkBtn}`:whole?`<div class="empty">No card we want has the number ${esc(f.toUpperCase())}.<br>Check the number again. If it is right, the card is BULK.</div>${bulkBtn}`:sets.length?`<h3>Matches</h3><div class="syms">${sets.map(symBtn).join('')}</div>`:'<h3>No match yet. Keep typing.</h3>';
@@ -154,16 +161,16 @@ function flash(t,s,bg){$('over').innerHTML=`<div class="over" style="background:
 const bulk=()=>{flash('BULK','Next card!','#17130f');col='';find='';draw();scrollTo(0,0)};
 function go(t){tile=t;col='';find='';if(t){recent[game]=[t.k,...(recent[game]||[]).filter(k=>k!==t.k)].slice(0,6);save('recent',recent)}draw();scrollTo(0,0)}
 // Set code, set name, card number.
-const parts=c=>{if(magic()){const [s,n]=c.id.split('/');return [s.toUpperCase(),D.names[s]||'',n]}return [D.tiles.find(t=>t.k===c.s)?.code||'',D.names[c.s]||'',c.u||'']};
+const parts=c=>{if(magic()){const [s,n]=c.id.split('/');return [s.toUpperCase(),D.names[s]||'',n]}return [D.tiles.find(t=>t.k===c.s)?.code||'',c.m||D.names[c.s]||'',c.u||'']};
 const where=w=>[w[1],w[2]&&'#'+w[2]].filter(Boolean).join(' '),setOf=c=>where(parts(c));
 const plain=v=>GAMES[game].v[v]||v;
-const label=o=>[o.c.r,family(o.c).filter(x=>x.r===o.c.r).length>1?(o.c.n.match(/\(([^()]*[a-z][^()]*)\)\s*$/i)||[])[1]:'',o.c.v.length>1||o.v[0]!=='Normal'&&!/foil/i.test(o.v[0])?plain(o.v[0]):''].filter(Boolean).join(' · ');
-const about=v=>`${v[2]?'asking':'about'} ${money(v[1])}`;
+const label=o=>[o.c.r,family(o.c).filter(x=>x.r===o.c.r).length>1?[(o.c.n.match(/\(([^()]*[a-z][^()]*)\)\s*$/i)||[])[1]].find(x=>x!==o.c.r):'',o.c.m||(family(o.c).some(x=>x.s!==o.c.s)?D.names[o.c.s]:''),o.c.v.length>1||o.v[0]!=='Normal'&&!/foil/i.test(o.v[0])?plain(o.v[0]):''].filter(Boolean).join(' · ');
+const about=v=>v[2]===2?'no price yet, ask a grown-up':`${v[2]?'asking':'about'} ${money(v[1])}`;
 function ask(c){cur=c;opts=magic()?[]:versions(c);
  if(opts.length>1){$('over').innerHTML=`<div class="over list"><div><h2>Which one is it?</h2><p>Look at the picture, the shine and the stamps. The words may be different. That is OK.</p><div class="vers">${opts.map((o,i)=>`<button data-opt="${i}">${img(o.c)}<span><b>${esc(label(o)||o.c.n)}</b><small>${about(o.v)}</small></span></button>`).join('')}</div><p>${esc(c.n)}, ${esc(setOf(c))}</p><button data-close>None of these</button></div></div>`;return}
  const p=best(c);$('over').innerHTML=`<div class="over"><h2 style="margin:0">Is it the same picture?</h2><div>The words may be different. That is OK.</div><div class="big ${c.e?'edge':''}">${img(c,1)}</div><div>${esc(c.n)}, ${esc(setOf(c))} · ${magic()?`about ${money(p[1])}`:[label(opts[0]),about(opts[0].v)].filter(Boolean).map(esc).join(' · ')}</div><div class="row" style="justify-content:center"><button data-close>No</button><button class="yes" data-yes>Yes, same picture</button></div></div>`}
 function keep(c,p,k,v,a){
- addTo(kept,{id:c.id,t:game,n:c.n,l:lang,p,k,f:magic()&&shiny?1:0,v:v||'',q:1,c:'',i:c.z?'':pic(c),w:parts(c),a:a?1:0,r:c.r||'',at:Date.now()});save('kept',kept);
+ addTo(kept,{id:c.id,t:game,n:c.n,l:lang,p,k,f:magic()&&shiny?1:0,v:v||'',q:1,c:'',i:c.z?'':pic(c),w:parts(c),a:a||0,r:c.r||'',at:Date.now()});save('kept',kept);
  flash(k?'KEEP':'MAYBE',k===2?'Wow! Put it somewhere safe.':k?'Put it in the KEEP pile.':'Put it in the MAYBE pile.',k?'#0b7a45':'#2a4fa8');col='';find='';draw();scrollTo(0,0)}
 
 // Rows saved before BARUKU knew other games lack a picture and set name; look them up once.
@@ -172,7 +179,7 @@ function showPile(){const sum=kept.reduce((n,k)=>n+k.p*k.q,0),left=kept.filter(t
  const sel=(o,v)=>o.map(([a,b])=>`<option value="${a}"${a===v?' selected':''}>${b}</option>`).join('');
  const pick=k=>group(k).length>1?group(k):Object.values(GAMES[k.t].langs).find(g=>g.length>1&&g.includes(k.l));
  const row=(k,i)=>{const ls=pick(k),un=group(k).length>1;
-  return `<div class="item${todo(k)?' todo':''}">${k.i?`<img loading="lazy" alt="" src="${esc(k.i)}">`:''}<div class="info"><b>${esc(k.n)}</b><small>${GAMES[k.t].n} · ${esc(k.w?where(k.w):k.id)} · ${[k.r,k.v&&(GAMES[k.t].v?.[k.v]||k.v),k.f&&'Shiny'].filter(Boolean).map(x=>esc(x)+' · ').join('')}${k.a?'asking':'about'} ${money(k.p)} each</small>
+  return `<div class="item${todo(k)?' todo':''}">${k.i?`<img loading="lazy" alt="" src="${esc(k.i)}">`:''}<div class="info"><b>${esc(k.n)}</b><small>${GAMES[k.t].n} · ${esc(k.w?where(k.w):k.id)} · ${[k.r,k.v&&(GAMES[k.t].v?.[k.v]||k.v),k.f&&'Shiny'].filter(Boolean).map(x=>esc(x)+' · ').join('')}${about(['',k.p,k.a])}${k.a===2?'':' each'}</small>
   <div class="row"><span class="qty"><button data-less="${i}" aria-label="One fewer">−</button><output>${k.q}</output><button data-more="${i}" aria-label="One more">+</button></span>
   ${ls?`<select data-f="l" data-i="${i}" aria-label="Language">${sel([...(un?[[k.l,'Language?']]:[]),...ls.map(l=>[l,LANGS[l]])],k.l)}</select>`:`<span class="fixed">${LANGS[group(k)[0]||k.l]}</span>`}
   <select data-f="c" data-i="${i}" aria-label="Condition">${sel([['','Condition?'],...COND.map(x=>[x,x])],k.c)}</select>
@@ -180,7 +187,7 @@ function showPile(){const sum=kept.reduce((n,k)=>n+k.p*k.q,0),left=kept.filter(t
  $('over').innerHTML=`<div class="over list"><div><div class="row"><h2 style="flex:1 1 220px">Keep pile: ${copies()} card${copies()===1?'':'s'}</h2>${kept.length?'<button data-csv>Save my list</button>':''}<button data-close>Close</button></div><p class="note">About ${money(sum)} in all, mostly at English prices. ${kept.length?left?`${left} still need${left===1?'s':''} a condition or language.`:'Every card is graded.':''} This list lives on this device only.</p>${kept.map(row).reverse().join('')||'Nothing yet.'}</div></div>`;
  $('over').firstElementChild.scrollTop=top}
 function saveList(){const q=v=>`"${String(v).replace(/"/g,'""')}"`;
- const rows=[['Quantity','Name','Game','Set code','Set name','Number','Language','Condition','Printing','Rarity','Estimated price each','Price is'],...kept.map(k=>[k.q,k.n,GAMES[k.t].n,...(k.w||['','',k.id]),LANGS[k.l]||(group(k).length===1?LANGS[group(k)[0]]:'Not set'),k.c||'Not graded',k.v||(k.f?'Foil':'Normal'),k.r||'',k.p.toFixed(2),k.a?'Asking price only':'Market estimate'])];
+ const rows=[['Quantity','Name','Game','Set code','Set name','Number','Language','Condition','Printing','Rarity','Estimated price each','Price is'],...kept.map(k=>[k.q,k.n,GAMES[k.t].n,...(k.w||['','',k.id]),LANGS[k.l]||(group(k).length===1?LANGS[group(k)[0]]:'Not set'),k.c||'Not graded',k.v||(k.f?'Foil':'Normal'),k.r||'',k.a===2?'':k.p.toFixed(2),k.a===2?'No price yet':k.a?'Asking price only':'Market estimate'])];
  const d=new Date(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'}));
  a.download=`baruku-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.csv`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
 const keepSave=()=>{save('kept',kept);pile();showPile()};
