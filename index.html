@@ -20,7 +20,7 @@ main{max-width:1200px;margin:auto;padding:18px}h2{font-size:28px;line-height:1.1
 .on{background:var(--ink)!important;color:#fff!important}
 .cols button{display:flex;align-items:center;gap:8px;padding:6px 14px}.cols img{width:32px;height:32px}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
-.cards button{padding:0;background:none;position:relative;border-radius:10px;text-align:center}
+.cards button{align-self:start;padding:0;background:none;position:relative;border-radius:10px;text-align:center}
 .cards img,.big img{width:100%;aspect-ratio:488/680;border-radius:4.5%;display:block;background:var(--soft)}
 .tag{position:absolute;left:50%;transform:translateX(-50%);bottom:8px;background:var(--keep);color:#fff;border-radius:99px;padding:3px 14px;font-weight:800;white-space:nowrap;border:3px solid #fff}
 .tag.t2{background:var(--gold);color:#17130f}.tag.t0{background:#fff;color:var(--ink);border-color:var(--ink)}
@@ -31,7 +31,7 @@ footer button{display:block;margin:auto;width:min(620px,100%);min-height:64px;fo
 .flash{color:#fff;font-size:clamp(60px,17vw,150px);font-weight:900;line-height:1}.flash small{display:block;font-size:26px;margin-top:14px}
 .empty{background:var(--soft);border-radius:18px;padding:34px;text-align:center;font-size:24px;font-weight:800}
 .note{color:#5d554a;font-size:15px;max-width:70ch}
-.edge{position:relative}.edge::after{content:"";position:absolute;inset:0;border:clamp(9px,1.4vw,15px) solid #111;border-radius:10px;pointer-events:none}.tag{z-index:1}
+.face{position:relative;display:block}.cards small{display:block;font-size:13px;font-weight:600;line-height:1.2;margin-top:6px}#find{width:min(420px,100%);-webkit-appearance:none;appearance:none}.edge{position:relative}.edge::after{content:"";position:absolute;inset:0;border:clamp(9px,1.4vw,15px) solid #111;border-radius:10px;pointer-events:none}.tag{z-index:1}
 @media(max-width:480px){header{padding:8px 12px;gap:8px}header h1{font-size:20px}header button{padding:6px 10px;font-size:14px;min-height:44px}}
 .pick{display:flex;align-items:center;gap:14px;width:100%;text-align:left;font-size:22px;border:3px solid var(--ink);background:#fff;padding:10px 16px}.pick img{height:46px;max-width:80px;object-fit:contain}.pick span{flex:1}.pick b{font-size:30px;line-height:1}
 .item{display:flex;gap:14px;border-bottom:1px solid var(--line);padding:14px 8px}.item.todo{background:#fff6d8}.item>img{width:74px;height:103px;border-radius:5px;flex:none}.info{flex:1}.info small{display:block;color:#5d554a;margin-bottom:8px;font-size:14px}
@@ -116,45 +116,66 @@ const img=(c,big)=>c.z?`<span class="nopic">${esc(c.n)}<br>${esc(c.u||'')}</span
 const pile=()=>$('pile').textContent=`Keep pile: ${copies()}`;
 const symBtn=t=>`<button data-tile="${esc(t.k)}">${t.icon?`<img loading="lazy" alt="" src="${esc(t.icon)}">`:t.code?`<i class="code">${esc(t.code)}</i>`:magic()?'<i>none</i>':''}${esc(t.name)}</button>`;
 const shinyBar=()=>`<div class="shiny"><span>${shiny?'<strong>Looking up SHINY cards</strong><br>Only use this for the shiny pile.':'<strong>Is the card shiny like a rainbow?</strong><br>Tilt it in the light. Shiny cards go in their own SHINY pile for a grown-up.'}</span><button data-shiny>${shiny?'Back to normal cards':'Look up shiny cards'}</button></div>`;
-const grid=cs=>`<div class="cards">${cs.map(c=>{const b=best(c),mixed=!magic()&&versions(c).some(o=>o.k===undefined);
- return `<button class="${c.e?'edge':''}" data-card="${esc(c.id)}" aria-label="${esc(c.n)}">${img(c)}<span class="tag t${b[0]}">${word(b[0])}${mixed?'?':''}</span></button>`}).join('')}</div>`;
+const grid=(cs,cap)=>`<div class="cards">${cs.map(c=>{const b=best(c),mixed=!magic()&&versions(c).some(o=>o.k===undefined);
+ return `<button data-card="${esc(c.id)}" aria-label="${esc(cap?`${c.n}, ${setOf(c)}`:c.n)}"><span class="face${c.e?' edge':''}">${img(c)}<span class="tag t${b[0]}">${word(b[0])}${mixed?'?':''}</span></span>${cap?`<small>${esc(c.n)}<br>${esc(setOf(c))}</small>`:''}</button>`}).join('')}</div>`;
+// B.E.S. is also found as BES, and Monkey.D.Luffy as Luffy.
+// Searching by name: capitals, accents and punctuation do not matter, and neither does the order of the words.
+const plainText=s=>s.toLowerCase().replace(/æ/g,'ae').normalize('NFD').replace(/[\u0300-\u036f'’]/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+const named=(cs,f)=>{const q=plainText(f),ws=q.split(' ');if(q.length<2||!/\p{L}/u.test(q))return [];
+ return cs.filter(c=>{const n=' '+(c.q??=plainText(c.n)+' '+plainText(c.n.replace(/[.-]/g,'')));return ws.every(w=>n.includes(' '+w))})};
+const byName=f=>{const q=plainText(f),near=c=>plainText(title(c))===q?0:` ${c.q} `.includes(` ${q} `)?1:c.q.startsWith(q)?2:3;return once(byBest(named(D.cards,f)).sort((a,b)=>near(a)-near(b)))};
+const nameHits=(cs,f)=>`<h3>Cards named “${esc(f)}”</h3>${cs.length>60?`<p>Showing 60 of ${cs.length.toLocaleString('en-US')}. Type more of the name to see fewer.</p>`:''}${grid(cs.slice(0,60),1)}`;
+const noName=f=>{let n=0;if(magic()){shiny=!shiny;n=byName(f).length;shiny=!shiny}
+ // We know the name, but no version of it is worth keeping.
+ const known=named(D.cards,f).some(c=>codes().some(l=>has(c,l)));
+ return `<div class="empty">${known?`Every ${magic()?shiny?'shiny ':'normal ':''}card named “${esc(f)}” is BULK.`:`No card we want matches “${esc(f)}”.<br>Check the spelling, and use the English name.`}${n?`<br><br>${shiny?'There are normal cards':'There are shiny cards'} with that name.<br><br><button data-flip>${shiny?'Look at normal cards':'Look at shiny cards'}</button>`:''}</div>${known?bulkBtn:''}`};
+const box=hint=>`<input id="find" type="search" enterkeyhint="search" placeholder="${hint}" aria-label="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" value="${esc(find)}">`;
 const once=cs=>cs.filter((c,i)=>!cs.slice(0,i).some(x=>same(x,c)));
 const note=()=>`<h3>For grown-ups</h3><p class="note">Prices are estimates${D?` from ${esc(D.made)}`:''}. Foreign cards mostly use the English price, because almost none have a published price of their own. Japanese Pokémon cards have real Japanese prices; Korean, Chinese, Thai and Indonesian ones borrow those and are often worth less. Look up sold listings before you sell. MAYBE means the guide price is $1 to $2 and the card's language may push it over $2. A price marked “asking” is only the lowest listing, with no recent sales behind it, so treat it as a rough guess. Some Gundam and Cyberpunk cards say “no price yet”: nobody has listed one, and they can be rare prizes, so look those up. Magic data and pictures come from Scryfall. The other games use TCGplayer prices and pictures through TCGCSV, with Pokémon set symbols from the Pokémon TCG API and Yu-Gi-Oh! card numbers from YGOPRODeck. BARUKU is an unofficial fan tool, not made or endorsed by any of these games' publishers.</p>`;
 
+// The search box stays put while you type; only what is under it changes.
+let hits=()=>'';
+const showHits=()=>{const h=$('hits');if(h)h.innerHTML=hits()};
 function draw(){
  pile();document.body.classList.toggle('sh',shiny);$('foot').hidden=!tile;const a=$('app');$('name').textContent=game?GAMES[game].n:'BARUKU';
  if(!game){a.innerHTML=`<h2>Which game is the card from?</h2><div class="langs">${Object.entries(GAMES).map(([k,g])=>`<button class="game" style="background:${g.c}" data-game="${k}">${g.n}</button>`).join('')}</div>${note()}`;return}
  if(!lang){a.innerHTML=`<h2>What do the words on the card look like?</h2><div class="langs">${Object.keys(GAMES[game].langs).map(k=>`<button data-lang="${k}"><b>${L[k][0]}</b>${k==='eu'&&GAMES[game].langs.eu.length===1?LANGS[GAMES[game].langs.eu[0]]:L[k][1]}</button>`).join('')}</div>${note()}`;return}
  if(!D){a.innerHTML='<div class="empty">Getting the cards…</div>';return}
  if(!tile){magic()?magicSets(a):otherSets(a);return}
- const all=wanted(tile),G=magic()?MG:D.groups,cols=G.filter(g=>all.some(c=>c.g===g[0])),show=once(all.filter(c=>!col||c.g===col));
- const old=magic()&&tile.date<'1996',secs=old&&show.some(c=>c.b==='w')&&show.some(c=>c.b==='b')?[['Black edge',show.filter(c=>c.b==='b')],['White edge',show.filter(c=>c.b!=='b')]]:[['',show]];
- const wait=all.length>400&&!col&&cols.length>1;$('foot').hidden=wait;
+ const all=wanted(tile),G=magic()?MG:D.groups,cols=G.filter(g=>all.some(c=>c.g===g[0]));
  a.innerHTML=`${shiny?shinyBar():''}<button class="pick" data-back aria-label="Change set, now ${esc(tile.name)}">${tile.icon?`<img alt="" src="${esc(tile.icon)}">`:''}<span>${esc(tile.name)}</span><b>▾</b></button>
- ${all.length?`${cols.length>1?`<h3>${magic()?'What color is your card?':GAMES[game].ask}</h3><div class="row cols"><button data-col="" class="${col?'':'on'}">All</button>${cols.map(([g,n])=>`<button data-col="${esc(g)}" class="${col===g?'on':''}">${magic()&&'WUBRGC'.includes(g)?`<img alt="" src="https://svgs.scryfall.io/card-symbols/${g}.svg">`:''}${esc(n)}</button>`).join('')}</div>`:''}
- <h3>See the same picture? Tap it.</h3>${wait?'<div class="empty">Lots of cards here! Pick a color first.</div>':secs.filter(s=>s[1].length).map(([n,cs])=>(n?`<h3>${n}</h3>`:'')+grid(cs)).join('')}`:`<div class="empty">Every ${shiny?'shiny ':''}card ${magic()?'with this symbol':'in this set'} is BULK.${magic()&&!shiny?'<br>Shiny ones still go in the SHINY pile.':''}</div>`}`;
-}
+ ${all.length?`${all.length>12?`<div class="row" style="margin-top:14px">${box('Card name (English)')}</div>`:''}${cols.length>1?`<h3>${magic()?'What color is your card?':GAMES[game].ask}</h3><div class="row cols"><button data-col="" class="${col?'':'on'}">All</button>${cols.map(([g,n])=>`<button data-col="${esc(g)}" class="${col===g?'on':''}">${magic()&&'WUBRGC'.includes(g)?`<img alt="" src="https://svgs.scryfall.io/card-symbols/${g}.svg">`:''}${esc(n)}</button>`).join('')}</div>`:''}
+ <div id="hits"></div>`:`<div class="empty">Every ${shiny?'shiny ':''}card ${magic()?'with this symbol':'in this set'} is BULK.${magic()&&!shiny?'<br>Shiny ones still go in the SHINY pile.':''}</div>`}`;
+ hits=()=>{const f=find.trim(),q=plainText(f),show=once((q?named(all,f):all).filter(c=>!col||c.g===col));
+  const old=magic()&&tile.date<'2000',secs=old&&show.some(c=>c.b==='w')&&show.some(c=>c.b==='b')?[['Black edge',show.filter(c=>c.b==='b')],['White edge',show.filter(c=>c.b!=='b')]]:[['',show]];
+  const wait=all.length>400&&!col&&!q&&cols.length>1;$('foot').hidden=wait||!!q&&!show.length;
+  return wait?'<div class="empty">Lots of cards here! Pick a color or type the name.</div>':q&&!show.length?`<div class="empty">Nothing here matches “${esc(f)}”.<br>Check the spelling${col?', or tap All':''}.</div>`:'<h3>See the same picture? Tap it.</h3>'+secs.filter(s=>s[1].length).map(([n,cs])=>(n?`<h3>${n}</h3>`:'')+grid(cs)).join('')};
+ showHits()}
 function magicSets(a){
- const ts=D.tiles.filter(t=>t.langs.some(l=>codes().includes(l))),f=find.trim().toLowerCase();
- const hit=ts.filter(t=>!f||t.sets.some(s=>s.startsWith(f))||t.name.toLowerCase().includes(f));
+ const ts=D.tiles.filter(t=>t.langs.some(l=>codes().includes(l)));
  const rec=(recent.magic||[]).map(k=>ts.find(t=>t.k===k)).filter(Boolean),none=ts.find(t=>t.k==='none');
  a.innerHTML=`${shinyBar()}
- <h2>Find the little symbol</h2><div class="row"><span>It is on the right side, under the picture. Newer cards also have 3 letters in the bottom left corner.</span><input id="find" placeholder="3 letters, bottom left" autocapitalize="off" autocorrect="off" value="${esc(find)}"></div>
- ${f?`<h3>Matches</h3><div class="syms">${hit.map(symBtn).join('')||'No match'}</div>`:
- `${rec.length?`<h3>Just used</h3><div class="syms">${rec.map(symBtn).join('')}</div>`:''}${none?`<h3>No symbol on the card?</h3><div class="syms">${symBtn(none)}</div>`:''}
- ${ERAS.map(([n,x,y])=>`<h3>${n}</h3><div class="syms">${ts.filter(t=>t!==none&&(!x||t.date>=x)&&(!y||t.date<y)).map(symBtn).join('')}</div>`).join('')}`}`}
+ <h2>Find the little symbol</h2><p style="margin:0 0 12px">It is on the right side, under the picture. Newer cards also have 3 letters in the bottom left corner. Or search for the card by its English name.</p><div class="row">${box('Card name or 3 letters')}</div><div id="hits"></div>`;
+ hits=()=>{const f=find.trim(),fl=f.toLowerCase();
+  if(!f)return `${rec.length?`<h3>Just used</h3><div class="syms">${rec.map(symBtn).join('')}</div>`:''}${none?`<h3>No symbol on the card?</h3><div class="syms">${symBtn(none)}</div>`:''}
+ ${ERAS.map(([n,x,y])=>`<h3>${n}</h3><div class="syms">${ts.filter(t=>t!==none&&(!x||t.date>=x)&&(!y||t.date<y)).map(symBtn).join('')}</div>`).join('')}`;
+  const sets=ts.filter(t=>t.sets.some(s=>s.startsWith(fl))||t.name.toLowerCase().includes(fl)),cs=byName(f);
+  return (sets.length?`<h3>Sets</h3><div class="syms">${sets.map(symBtn).join('')}</div>`:'')+(cs.length?nameHits(cs,f):sets.length?'':noName(f))};
+ showHits()}
 function otherSets(a){
- const asia=game==='pokemon'&&CJK.includes(codes()[0]),ts=D.tiles.filter(t=>game!=='pokemon'||!!t.o===asia),f=find.trim(),fl=f.toLowerCase();
+ const asia=game==='pokemon'&&CJK.includes(codes()[0]),ts=D.tiles.filter(t=>game!=='pokemon'||!!t.o===asia);
  const rec=(recent[game]||[]).map(k=>ts.find(t=>t.k===k)).filter(Boolean),years=[...new Set(ts.map(t=>t.date.slice(0,4)||'Promos and others'))];
- let out;
+ hits=()=>{const f=find.trim(),fl=f.toLowerCase();let out;
  if(f){
   // A whole card number has a slash, a dash with digits after it, or is Yu-Gi-Oh's 8-digit number.
   const n=num(f),whole=/^\S+\/\S+$/.test(f)||/-([A-Z]{0,2}\d{3}|[A-Z]{3}\d{2}|[A-Z]{4}\d)$/i.test(f)||game==='yugioh'&&/^\d{7,8}$/.test(f)||game==='cyberpunk'&&/^B?\d{3}[AB]?$/i.test(f);
   const cs=once(byBest(game==='yugioh'&&/^\d{7,8}$/.test(f)?D.cards.filter(c=>c.pc===+f):byNum[n]||[]));
   const sets=ts.filter(t=>(t.code||'').toLowerCase().startsWith(fl.split('-')[0])&&!whole||t.name.toLowerCase().includes(fl));
-  out=cs.length?`<h3>See the same picture? Tap it.</h3>${grid(cs)}${bulkBtn}`:whole?`<div class="empty">No card we want has the number ${esc(f.toUpperCase())}.<br>Check the number again. If it is right, the card is BULK.</div>${bulkBtn}`:sets.length?`<h3>Matches</h3><div class="syms">${sets.map(symBtn).join('')}</div>`:'<h3>No match yet. Keep typing.</h3>';
+  const names=cs.length||whole?[]:byName(f);
+  out=cs.length?`<h3>See the same picture? Tap it.</h3>${grid(cs)}${bulkBtn}`:whole?`<div class="empty">No card we want has the number ${esc(f.toUpperCase())}.<br>Check the number again. If it is right, the card is BULK.</div>${bulkBtn}`:(sets.length?`<h3>Sets</h3><div class="syms">${sets.map(symBtn).join('')}</div>`:'')+(names.length?nameHits(names,f):sets.length?'':/\d/.test(f)||f.length<3?'<h3>No match yet. Keep typing.</h3>':noName(f));
  }else out=`${rec.length?`<h3>Just used</h3><div class="syms">${rec.map(symBtn).join('')}</div>`:''}${years.map(y=>`<h3>${y}</h3><div class="syms">${ts.filter(t=>(t.date.slice(0,4)||'Promos and others')===y).map(symBtn).join('')}</div>`).join('')}`;
- a.innerHTML=`<h2>Find the card number</h2><div class="row"><span>${GAMES[game].where}</span><input id="find" placeholder="${GAMES[game].hint}" autocapitalize="characters" autocorrect="off" autocomplete="off" value="${esc(find)}"></div>${out}`}
+ return out};
+ a.innerHTML=`<h2>Find the card number</h2><p style="margin:0 0 12px">${GAMES[game].where} You can also search for the card by its English name.</p><div class="row">${box('Card name, or number '+GAMES[game].hint)}</div><div id="hits"></div>`;showHits()}
 const bulkBtn='<div class="row" style="margin-top:18px"><button class="on" data-bulk>My card is not here: BULK</button></div>';
 
 function flash(t,s,bg){$('over').innerHTML=`<div class="over" style="background:${bg}"><div class="flash" role="status">${t}<small>${s}</small></div></div>`;setTimeout(()=>$('over').innerHTML='',850)}
@@ -201,6 +222,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(d.tile)go(D.tiles.find(t=>t.k===d.tile));
  else if('back'in d)go(null);
  else if('shiny'in d){shiny=!shiny;col='';draw();scrollTo(0,0)}
+ else if('flip'in d){shiny=!shiny;draw();scrollTo(0,0)}
  else if('csv'in d)saveList();
  else if('col'in d){col=d.col;draw()}
  else if(d.card)ask(D.cards.find(c=>String(c.id)===d.card));
@@ -213,7 +235,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if('close'in d)$('over').innerHTML='';
 });
 document.addEventListener('change',e=>{const d=e.target.dataset;if(d.f){kept[d.i][d.f]=e.target.value;keepSave()}});
-document.addEventListener('input',e=>{if(e.target.id==='find'){find=e.target.value;const p=e.target.selectionStart;draw();$('find').focus();$('find').setSelectionRange(p,p)}});
+document.addEventListener('input',e=>{if(e.target.id==='find'){find=e.target.value;showHits()}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='find')e.target.blur()});
 document.addEventListener('error',e=>{if(e.target.tagName==='IMG'&&e.target.closest('.cards,.vers,.big'))e.target.style.visibility='hidden'},true);
 if(game&&lang)use(game);else draw();
 }
