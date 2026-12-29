@@ -19,6 +19,7 @@ def rows(sets, unpriced=False):
         for c in s["cards"]:
             v = variants(c) or ([[c["v"][0][0] if c["v"] else "", 0, 2]] if unpriced else [])
             if not v or c["x"].get("Rarity") in ("Code Card", "Token") or re.search(r"\bcode card\b", c["n"], re.I): continue
+            c["gid"] = s["id"]
             yield s, c, c["x"].get("Number", "").strip(), v
 
 def dates(sets):
@@ -29,7 +30,15 @@ def dates(sets):
 def write(name, tiles, cards, groups, names, src):
     seen = {c["g"] for c in cards}
     tiles.sort(key=lambda t: (t["date"], t["name"]), reverse=True)
-    d = {"made": made(src), "names": names, "groups": [g for g in groups if g[0] in seen], "tiles": tiles, "cards": cards}
+    # TCGplayer's own set names, for filling in a seller's TCGplayer file. "t" stays only on cards from a set's side products.
+    full = {s["id"]: s["name"] for f in ([src, "pokemonjp"] if src == "pokemon" else [src]) for s in load(f)}
+    count = collections.defaultdict(collections.Counter)
+    for c in cards: count[c["s"]][c["t"]] += 1
+    first = {k: n.most_common(1)[0][0] for k, n in count.items()}
+    for c in cards:
+        if c["t"] == first[c["s"]]: del c["t"]
+    side = {str(c["t"]): full[c["t"]] for c in cards if "t" in c}
+    d = {"made": made(src), "names": names, "tcg": {**side, **{"s" + k: full[g] for k, g in first.items()}}, "groups": [g for g in groups if g[0] in seen], "tiles": tiles, "cards": cards}
     p = f"{ROOT}/web/{name}.js"
     open(p, "w").write(f"(window.BARUKU??={{}}).{name}=" + json.dumps(d, ensure_ascii=False, separators=(",", ":")) + ";\n")
     print(f"{name}: {len(tiles)} sets, {len(cards)} cards, {os.path.getsize(p)//1024} KB")
@@ -45,7 +54,7 @@ def pack(found, key=lambda f: (f["s"], f["u"])):
     return [{a: b for a, b in f.items() if b not in ("", None, 0)} for f in found if best[k(f)] >= WANT]
 
 def card(c, tile, num, v, g, rarity, **more):
-    return {"id": c["id"], "s": tile, "n": c["n"], "g": g, "u": num, "r": rarity if rarity not in ("None", "Unconfirmed") else "", "v": v, "z": 0 if c["pics"] else 1, **more}
+    return {"id": c["id"], "s": tile, "n": c["n"], "g": g, "u": num, "r": rarity if rarity not in ("None", "Unconfirmed") else "", "v": v, "z": 0 if c["pics"] else 1, "t": c["gid"], **more}
 
 PK = [["Grass","Grass"],["Fire","Fire"],["Water","Water"],["Lightning","Lightning"],["Psychic","Psychic"],["Fighting","Fighting"],["Darkness","Dark"],["Metal","Metal"],["Fairy","Fairy"],["Dragon","Dragon"],["Colorless","Colorless (white star)"],["Energy","Energy"],["Trainer","Trainer and others"]]
 def pokemon():

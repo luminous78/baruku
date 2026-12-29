@@ -109,6 +109,7 @@ def main():
         img, lent = base["img"], False
         if not en and base["imgstatus"] in ("placeholder", "missing"): img = borrowed.get(base["name"], img); lent = base["border"] == "black"
         c = {"id": f"{s}/{cn}", "s": printed_as(base, sets, orig, twins), "n": base["name"], "g": group(base), "b": base["border"][0], "i": img}
+        if base.get("tcg"): c["t"] = base["tcg"]   # TCGplayer has a picture too, for when Scryfall's will not load
         if en and en["usd"]: c["p"] = en["usd"]
         if en and en["foil"]: c["f"] = en["foil"]
         if own: c["o"] = own        # prices for one language, instead of the English ones
@@ -146,7 +147,17 @@ def main():
         out.append({**t_, "name": "No symbol" if t["k"] == "none" else "Promos and Secret Lair" if "sld" in t["sets_"] else "Old promos" if len(t["sets_"]) > 12 else main_[1], "date": main_[0], "sets": [x[2] for x in t["sets"]]})
     out.sort(key=lambda t: t["date"])
     with open(f"{ROOT}/web/magic.js", "w") as f:
-        f.write("(window.BARUKU??={}).magic=" + json.dumps({"made": time.strftime("%B %-d, %Y"), "names": {k: m["name"] for k, m in sets.items()}, "langs": {k: m["langs"] for k, m in sets.items()}, "tiles": out, "cards": cards}, ensure_ascii=False, separators=(",", ":")) + ";\n")
+        f.write("(window.BARUKU??={}).magic=" + json.dumps({"made": time.strftime("%B %-d, %Y"), "names": {k: m["name"] for k, m in sets.items()}, "tcg": tcg_names(sets), "langs": {k: m["langs"] for k, m in sets.items()}, "tiles": out, "cards": cards}, ensure_ascii=False, separators=(",", ":")) + ";\n")
     print(len(out), "symbols,", len(cards), "wanted cards,", os.path.getsize(f"{ROOT}/web/magic.js")//1024, "KB")
+
+# TCGplayer's names for Magic sets, by set code. These have no code there, or a different one.
+TCG = {"fbb": "Revised Edition (Foreign Black Border)", "4bb": "Fourth Edition (Foreign Black Border)", "bchr": "Chronicles", "mp2": "Masterpiece Series: Amonkhet Invocations", "gk1": "Guilds of Ravnica: Guild Kits", "plst": "The List Reprints"}
+def tcg_names(codes):
+    with urllib.request.urlopen(urllib.request.Request("https://tcgcsv.com/tcgplayer/1/groups", headers={"User-Agent": "card-lookup/1.0"}), timeout=40) as f: groups = json.load(f)["results"]
+    out = {k: [v] for k, v in TCG.items() if k in codes}
+    for g in groups:
+        k = (g["abbreviation"] or "").lower()
+        if k in codes: out.setdefault(k, []).append(g["name"])
+    return out
 
 if __name__ == "__main__": main()

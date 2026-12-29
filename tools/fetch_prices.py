@@ -42,7 +42,7 @@ def slim(c):
             "border": c["border_color"], "frame": c["frame"], "effects": c.get("frame_effects", []),
             "full": c.get("full_art", False), "promo": c.get("promo_types", []), "finishes": c["finishes"],
             "usd": num(c["prices"]["usd"]), "foil": num(c["prices"]["usd_foil"]), "eur": num(c["prices"]["eur"]),
-            "img": im.get("normal"), "art": im.get("art_crop"), "imgstatus": c.get("image_status"), "ill": c.get("illustration_id") or f.get("illustration_id")}
+            "img": im.get("normal"), "tcg": c.get("tcgplayer_id") or c.get("tcgplayer_etched_id"), "art": im.get("art_crop"), "imgstatus": c.get("image_status"), "ill": c.get("illustration_id") or f.get("illustration_id")}
 
 def main():
     langs = {}
