@@ -20,6 +20,8 @@ bad += [("no tile", c["id"], c["s"]) for c in D["cards"] if c["s"] not in tiles]
 # Cards whose printed symbol is not their own set's.
 for i, s in (("ugin/216", "ktk"), ("ugin/1", "ugin"), ("ps16/104", "ogw"), ("ath/38", "vis")):
     if i in by and by[i]["s"] != s: bad.append(("wrong symbol", i, by[i]["s"]))
+old = {s: sum(c["id"].startswith(s + "/") for c in D["cards"]) for s in ("4bb", "5ed", "vis", "wth", "tmp", "sth", "exo", "usg")}
+bad += [("old Korean set is not complete", s, n, sets[s]["count"]) for s, n in old.items() if n < sets[s]["count"] * .95 or "ko" not in D["langs"][s]]
 if len(by) != len(D["cards"]): bad.append("duplicate ids")
 if len(D["cards"]) < 25000: bad.append("too few cards: a download probably went wrong")
 print(len(D["cards"]), "cards,", len(D["tiles"]), "symbols,", merged, "look-alike copies merged,", len(bad), "problems", bad[:10])

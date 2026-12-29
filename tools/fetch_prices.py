@@ -6,6 +6,8 @@ H = {"User-Agent": "card-lookup/1.0", "Accept": "application/json"}
 LANGS = ["ja", "ko", "zhs", "zht", "ru", "de", "fr", "it", "es", "pt"]
 # Printed only in other languages, so English never applies.
 FOREIGN_ONLY = {"fbb", "4bb", "ren", "rin", "bchr"}
+# Every old set printed in Korean. Collectors pay well even for commons, so fetch these whole, cheap cards too.
+OLD_KOREAN = ["4bb", "5ed", "vis", "wth", "tmp", "sth", "exo", "usg"]
 SKIP_TYPES = {"token", "memorabilia", "minigame", "alchemy", "vanguard"}
 last = 0.0
 
@@ -72,6 +74,8 @@ def main():
         if c["set"] in sets: cards[c["id"]] = slim(c)
     print("with shiny:", len(cards), flush=True)
     for c in search("-lang:en game:paper usd>=1"): cards[c["id"]] = slim(c)
+    q = " or ".join("s:" + s for s in OLD_KOREAN + ["4ed"])      # 4ed: spare pictures for 4bb
+    for c in search(f"(lang:en or (lang:ko s:4bb)) game:paper ({q})"): cards[c["id"]] = slim(c)
     json.dump(sets, open(f"{ROOT}/data/sets.json", "w"))
     json.dump(list(cards.values()), open(f"{ROOT}/data/cards.json", "w"))
     print("done", len(sets), "sets", len(cards), "cards")

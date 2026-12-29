@@ -17,6 +17,7 @@ REST = {"cst": "ice", "ath": "4ed"}          # the symbol on that set's other ca
 # Promos numbered like, and carrying the symbol of, the set they advertise.
 ADVERTS = {"psdc", "ps14", "ps16", "ps17", "ps18", "p09", "p10", "p11"}
 GUILD = {"gk1", "gk2"}                       # guild symbols instead of a set symbol: found by the letters in the corner
+OLD_KOREAN = {"4bb", "5ed", "vis", "wth", "tmp", "sth", "exo", "usg"}   # keep every card: old Korean ones are never bulk
 ORIGINALS = ["arn", "atq", "leg", "drk"]
 
 def price(c):
@@ -95,6 +96,14 @@ def main():
     twins = {}
     for c in raw:
         if sets[c["set"]]["type"] in ("core", "expansion"): twins.setdefault((c["name"], re.sub(r"\D", "", c["cn"])), set()).add(c["set"])
+    # TCGplayer has no pictures of the black-edged foreign printings, so borrow the white-edged card with the same art.
+    white = {}
+    for c in raw:
+        if c["set"] in ("3ed", "4ed") and c["lang"] == "en" and c.get("tcg"): white.setdefault((c["set"], c["name"]), []).append(c)
+    def like(name, cn, s):
+        for w in ("4ed", "3ed") if s == "4bb" else ("3ed", "4ed"):
+            same = white.get((w, name), []); hit = [c for c in same if c["cn"] == cn] if len(same) > 1 else same
+            if hit: return hit[0]["tcg"]
     cards, art = [], {}
     for (s, cn), by in prints.items():
         en = by.get("en"); base = en or next(iter(by.values()))
@@ -103,13 +112,14 @@ def main():
         if not en:
             native = sorted(v[0] for v in own.values() if v[0])
             if s in FOREIGN_ONLY and native:
-                for l in sets[s]["langs"]: own.setdefault(l, [native[len(native)//2], None])
+                for l in sets[s]["langs"]: own[l] = [own.get(l, [None])[0] or native[len(native)//2], own.get(l, [None, None])[1]]
         prices = [v for pair in own.values() for v in pair] + ([en["usd"], en["foil"]] if en else [])
-        if not any(level(v) for v in prices): continue
+        if not any(level(v) for v in prices) and s not in OLD_KOREAN: continue
         img, lent = base["img"], False
         if not en and base["imgstatus"] in ("placeholder", "missing"): img = borrowed.get(base["name"], img); lent = base["border"] == "black"
         c = {"id": f"{s}/{cn}", "s": printed_as(base, sets, orig, twins), "n": base["name"], "g": group(base), "b": base["border"][0], "i": img}
-        if base.get("tcg"): c["t"] = base["tcg"]   # TCGplayer has a picture too, for when Scryfall's will not load
+        tcg = (like(base["name"], cn, s) if s in ("4bb", "fbb") else None) or base.get("tcg")
+        if tcg: c["t"] = tcg   # TCGplayer has a picture too, for when Scryfall's will not load
         if en and en["usd"]: c["p"] = en["usd"]
         if en and en["foil"]: c["f"] = en["foil"]
         if own: c["o"] = own        # prices for one language, instead of the English ones
