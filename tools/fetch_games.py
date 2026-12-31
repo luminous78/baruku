@@ -28,7 +28,7 @@ def group(cat, g):
         price.setdefault(p["productId"], []).append([p["subTypeName"], p["marketPrice"], p["lowPrice"]])
     cards = []
     for p in get(base + "/products")["results"]:
-        x = {e["name"]: e["value"] for e in p["extendedData"] if e["name"] in KEEP}
+        x = {e["name"]: e["value"] for e in p.get("extendedData") or [] if e["name"] in KEEP}  # announced cards may have no details yet
         if "Number" in x or "Rarity" in x:       # sealed boxes have neither
             cards.append({"id": p["productId"], "n": p["name"], "pics": p["imageCount"], "x": x, "v": price.get(p["productId"], [])})
     return {"id": g["groupId"], "name": g["name"], "code": g["abbreviation"] or "", "date": g["publishedOn"][:10], "cards": cards}
