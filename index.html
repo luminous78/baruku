@@ -45,7 +45,7 @@ footer button{display:block;margin:auto;width:min(620px,100%);min-height:64px;fo
 .vers{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}.over .vers button{display:flex;align-items:center;gap:14px;text-align:left;font-size:18px;padding:10px;line-height:1.2}
 .vers img,.vers .nopic{width:96px;flex:none;aspect-ratio:488/680;border-radius:5px;object-fit:contain}.vers .nopic{font-size:10px;padding:4px}.vers small{display:block;font-size:15px;font-weight:500;margin-top:4px}
 </style></head><body>
-<header><h1 id="name">BARUKU</h1><button id="pile"></button><button id="home">Start over</button></header>
+<header><h1 id="name">BARUKU</h1><button id="pile"></button><button id="home">Change game</button></header>
 <main id="app"></main><footer id="foot" hidden><button id="bulk">My card is not here: BULK</button></footer><div id="over"></div>
 <script>
 {
@@ -211,8 +211,9 @@ function showPile(){const sum=kept.reduce((n,k)=>n+k.p*k.q,0),left=kept.filter(t
   ${ls?`<select data-f="l" data-i="${i}" aria-label="Language">${sel([...(un?[[k.l,'Language?']]:[]),...ls.map(l=>[l,LANGS[l]])],k.l)}</select>`:`<span class="fixed">${LANGS[group(k)[0]||k.l]}</span>`}
   <select data-f="c" data-i="${i}" aria-label="Condition">${sel([['','Condition?'],...COND.map(x=>[x,x])],k.c)}</select>
   ${k.q>1?`<button data-split="${i}">Split one off</button>`:''}<button data-undo="${i}">Remove</button></div></div></div>`};
- $('over').innerHTML=`<div class="over list"><div><div class="row"><h2 style="flex:1 1 220px">Keep pile: ${copies()} card${copies()===1?'':'s'}</h2>${kept.length?'<button data-csv>Save my list</button><button data-tcg>List on TCGplayer</button>':''}<button data-close>Close</button></div><p class="note">About ${money(sum)} in all, mostly at English prices. ${kept.length?left?`${left} still need${left===1?'s':''} a condition or language.`:'Every card is graded.':''} This list lives on this device only.</p>${kept.map(row).reverse().join('')||'Nothing yet.'}</div></div>`;
+ $('over').innerHTML=`<div class="over list"><div><div class="row"><h2 style="flex:1 1 220px">Keep pile: ${copies()} card${copies()===1?'':'s'}</h2>${kept.length?'<button data-csv>Save my list</button><button data-tcg>List on TCGplayer</button><button data-new>New list</button>':''}<button data-close>Close</button></div><p class="note">About ${money(sum)} in all, mostly at English prices. ${kept.length?left?`${left} still need${left===1?'s':''} a condition or language.`:'Every card is graded.':''} This list lives on this device only.</p>${kept.map(row).reverse().join('')||'Nothing yet.'}</div></div>`;
  $('over').firstElementChild.scrollTop=top}
+function askNew(){const n=copies();$('over').innerHTML=`<div class="over"><h2>Start a new list?</h2><p>This takes ${n===1?'the 1 card':`all ${n} cards`} out of your keep pile. You cannot undo it.</p><p>Save your list first if you want a copy. It opens as a spreadsheet, but BARUKU cannot load it back in.</p><button data-csv>Save my list</button><button class="on" data-pile>Go back, keep my cards</button><button data-wipe>Empty the pile and start new</button></div>`}
 function saveList(){const q=v=>`"${String(v).replace(/"/g,'""')}"`;
  const rows=[['Quantity','Name','Game','Set code','Set name','Number','Language','Condition','Printing','Rarity','Estimated price each','Price is'],...kept.map(k=>[k.q,k.n,GAMES[k.t].n,...(k.w||['','',k.id]),LANGS[k.l]||(group(k).length===1?LANGS[group(k)[0]]:'Not set'),k.c||'Not graded',k.v||(k.f?'Foil':'Normal'),k.r||'',k.a===2||!k.p?'':k.p.toFixed(2),k.t==='magic'&&oldKo(k.id,k.l)?'Guide price only, old Korean cards can be worth much more':k.a===2?'No price yet':k.a?'Asking price only':'Market estimate'])];
  download('\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n'),'baruku')}
@@ -284,6 +285,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if('shiny'in d){shiny=!shiny;col='';draw();scrollTo(0,0)}
  else if('flip'in d){shiny=!shiny;draw();scrollTo(0,0)}
  else if('csv'in d)saveList();
+ else if('new'in d)askNew();
+ else if('wipe'in d){kept=[];sheet=null;save('kept',kept);pile();$('over').innerHTML='';scrollTo(0,0)}
  else if('tcg'in d){sheet=null;showSheet()}
  else if('pile'in d)showPile();
  else if('choose'in d)$('tcgfile').click();
